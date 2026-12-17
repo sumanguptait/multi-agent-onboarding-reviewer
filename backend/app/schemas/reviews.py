@@ -84,3 +84,47 @@ class HumanDecisionResponse(BaseModel):
     human_notes: str | None = None
     override_reason: str | None = None
     decision_timestamp: datetime
+
+
+class ReviewSummaryResponse(BaseModel):
+    """Compact review run summary for dashboard and review history."""
+
+    review_id: UUID
+    case_id: UUID
+    case_reference: str
+    customer_name: str | None = None
+    autonomy_mode: str
+    workflow_status: str
+    approval_status: str
+    requires_human_approval: bool
+    recommendation: str | None = None
+    recommendation_explanation: str | None = None
+    confidence_score: float | None = None
+    human_decision: str | None = None
+    human_reviewer: str | None = None
+    human_notes: str | None = None
+    override_reason: str | None = None
+    decision_timestamp: datetime | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    created_at: datetime
+
+
+class ReviewDetailResponse(ReviewSummaryResponse):
+    """Full review run details including persisted agent execution trace."""
+
+    execution_trace: list[AgentTraceItem] = Field(default_factory=list)
+
+
+class AuditEventResponse(BaseModel):
+    """Audit log entry returned by GET /api/audit-events."""
+
+    id: UUID
+    case_id: UUID | None = None
+    case_reference: str | None = None
+    event_type: str
+    actor_type: str
+    actor_id: str
+    summary: str
+    details: dict[str, Any] | None = None
+    created_at: datetime

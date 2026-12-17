@@ -5,12 +5,19 @@ from uuid import UUID
 
 from fastapi import status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.exceptions import AppError
-from app.models.onboarding import AuditEvent, ReviewRun
+from app.models.onboarding import AuditEvent, OnboardingCase, ReviewRun
 from app.orchestration.workflow_state import WorkflowState, validate_transition
-from app.schemas.reviews import HumanDecisionRequest, HumanDecisionResponse
+from app.schemas.reviews import (
+    AgentTraceItem,
+    AuditEventResponse,
+    HumanDecisionRequest,
+    HumanDecisionResponse,
+    ReviewDetailResponse,
+    ReviewSummaryResponse,
+)
 
 
 def _utcnow() -> datetime:
@@ -154,3 +161,106 @@ def request_manual_review(
         requires_human_approval=True,
         event_type="HUMAN_REQUESTED_MANUAL_REVIEW",
     )
+
+
+def _to_review_summary(run: ReviewRun) -> ReviewSummaryResponse:
+    case = run.onboarding_case
+    return ReviewSummaryResponse(
+        review_id=run.id,
+        case_id=run.case_id,
+        case_reference=case.case_reference if case else "",
+        customer_name=case.customer_profile.full_name if case and case.customer_profile else None,
+        autonomy_mode=run.autonomy_mode,
+        workflow_status=run.status,
+        approval_status=run.approval_status,
+        requires_human_approval=run.requires_human_approval,
+        recommendation=run.recommendation,
+        recommendation_explanation=run.recommendation_explanation,
+        confidence_score=run.confidence_score,
+        human_decision=run.human_decision,
+        human_reviewer=run.human_reviewer,
+        human_notes=run.human_notes,
+        override_reason=run.override_reason,
+        decision_timestamp=run.decision_timestamp,
+        started_at=run.started_at,
+        completed_at=run.completed_at,
+        created_at=run.created_at,
+    )
+
+
+def list_reviews(db: Session, *, case_id: UUID | None = None) -> list[ReviewSummaryResponse]:
+    """List review runs ordered by newest first, optionally filtered by case_id."""
+    stmt = (
+        select(ReviewRun)
+        .options(
+            selectinload(ReviewRun.onboarding_case).selectinload(OnboardingCase.customer_profile)
+        )
+        .order_by(ReviewRun.created_at.desc())
+    )
+    if case_id is not None:
+        stmt = stmt.where(ReviewRun.case_id == case_id)
+    runs = db.scalars(stmt).all()
+    return [_to_review_summary(run) for run in runs]
+
+
+def get_review_detail(db: Session, review_id: UUID) -> ReviewDetailResponse:
+    """Retrieve a single review run with its persisted agent execution trace."""
+    stmt = (
+        select(ReviewRun)
+        .options(
+            selectinload(ReviewRun.onboarding_case).selectinload(OnboardingCase.customer_profile),
+            selectinload(ReviewRun.agent_executions),
+        )
+        .where(ReviewRun.id == review_id)
+    )
+    run = db.scalar(stmt)
+    if run is None:
+        raise AppError(
+            message=f"Review run '{review_id}' not found",
+            code="REVIEW_NOT_FOUND",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    summary = _to_review_summary(run)
+    trace = [
+        AgentTraceItem(
+            agent_name=ex.agent_name,
+            sequence_order=ex.sequence_order,
+            status=ex.status,
+            attempt_count=ex.attempt_count,
+            duration_ms=ex.duration_ms or 0,
+            error_message=ex.error_message,
+            started_at=ex.started_at or run.created_at,
+            completed_at=ex.completed_at or run.created_at,
+            output_payload=ex.output_payload,
+        )
+        for ex in sorted(run.agent_executions, key=lambda item: item.sequence_order)
+    ]
+    return ReviewDetailResponse(**summary.model_dump(), execution_trace=trace)
+
+
+def list_audit_events(
+    db: Session, *, case_id: UUID | None = None
+) -> list[AuditEventResponse]:
+    """List audit events ordered by newest first, optionally filtered by case_id."""
+    stmt = (
+        select(AuditEvent)
+        .options(selectinload(AuditEvent.onboarding_case))
+        .order_by(AuditEvent.created_at.desc())
+    )
+    if case_id is not None:
+        stmt = stmt.where(AuditEvent.case_id == case_id)
+    events = db.scalars(stmt).all()
+    return [
+        AuditEventResponse(
+            id=ev.id,
+            case_id=ev.case_id,
+            case_reference=ev.onboarding_case.case_reference if ev.onboarding_case else None,
+            event_type=ev.event_type,
+            actor_type=ev.actor_type,
+            actor_id=ev.actor_id,
+            summary=ev.summary,
+            details=ev.details,
+            created_at=ev.created_at,
+        )
+        for ev in events
+    ]

@@ -124,4 +124,13 @@ All 4 agents live in `backend/app/agents/`, use the official `google-genai` SDK 
 - `POST /api/reviews/{review_id}/reject` — Record human rejection (with optional `override_reason`).
 - `POST /api/reviews/{review_id}/request-manual-review` — Route a review to manual review.
 
+### Frontend Dashboard (Phase 7 — JavaScript Only)
+
+From `frontend/`:
+```bash
+npm install
+npm run dev
+```
+The Vite dev server runs at `http://localhost:5173` and proxies `/api` requests to the FastAPI backend (`http://localhost:8000`).
+
 See [docs/architecture.md](docs/architecture.md) for detailed architecture documentation.

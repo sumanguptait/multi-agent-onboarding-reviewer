@@ -47,6 +47,7 @@ def create_app() -> FastAPI:
     application.include_router(onboarding_cases.router, prefix="/api")
     application.include_router(reviews.router, prefix="/api")
     application.include_router(reviews.decisions_router, prefix="/api")
+    application.include_router(reviews.audit_router, prefix="/api")
 
     return application
 
