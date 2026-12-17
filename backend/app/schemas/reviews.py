@@ -1,0 +1,60 @@
+"""Pydantic schemas for supervisor review execution and trace responses."""
+
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from app.schemas.agents import (
+    DocumentCompletenessOutput,
+    IdentityConsistencyOutput,
+    RecommendationOutput,
+    RiskIndicatorOutput,
+)
+from app.schemas.onboarding import AutonomyMode
+
+
+class ReviewTriggerRequest(BaseModel):
+    """Optional parameters when triggering a supervisor review run."""
+
+    autonomy_mode: AutonomyMode | None = None
+
+
+class AgentTraceItem(BaseModel):
+    """Execution trace item returned for each agent step."""
+
+    agent_name: str
+    sequence_order: int
+    status: str
+    attempt_count: int
+    duration_ms: int
+    error_message: str | None = None
+    started_at: datetime
+    completed_at: datetime
+    output_payload: dict[str, Any] | None = None
+
+
+class ReviewFindingsSummary(BaseModel):
+    """Consolidated findings from the 3 upstream analysis agents."""
+
+    document_completeness: DocumentCompletenessOutput | None = None
+    identity_consistency: IdentityConsistencyOutput | None = None
+    risk_indicator: RiskIndicatorOutput | None = None
+
+
+class ReviewExecutionResponse(BaseModel):
+    """Consolidated response returned by POST /api/onboarding-cases/{case_id}/review."""
+
+    review_id: UUID
+    case_id: UUID
+    case_reference: str
+    autonomy_mode: str
+    workflow_status: str
+    requires_human_approval: bool
+    agent_findings: ReviewFindingsSummary
+    execution_trace: list[AgentTraceItem] = Field(default_factory=list)
+    final_recommendation: RecommendationOutput | None = None
+    escalation_reason: str | None = None
+    started_at: datetime
+    completed_at: datetime
