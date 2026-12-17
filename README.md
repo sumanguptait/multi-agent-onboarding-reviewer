@@ -64,7 +64,7 @@ A full-stack synthetic banking onboarding review application powered by a custom
 
 ---
 
-## Setup (Phase 1)
+## Setup & Running (Phase 2)
 
 1. Copy `.env.example` to `.env` and fill in your PostgreSQL and Gemini API credentials:
    ```bash
@@ -74,6 +74,25 @@ A full-stack synthetic banking onboarding review application powered by a custom
    ```bash
    source backend/.venv/bin/activate
    pip install -r backend/requirements.txt
+   ```
+3. Run the FastAPI backend from `backend/`:
+   ```bash
+   cd backend
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   ```
+4. Verify health & database connectivity:
+   ```bash
+   curl http://localhost:8000/api/health
+   ```
+5. Run backend tests:
+   ```bash
+   cd backend
+   pytest
+   ```
+6. Alembic migrations (from `backend/`):
+   ```bash
+   alembic current
+   alembic upgrade head
    ```
 
 See [docs/architecture.md](docs/architecture.md) for detailed architecture documentation.
