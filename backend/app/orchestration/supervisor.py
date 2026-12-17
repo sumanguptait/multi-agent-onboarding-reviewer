@@ -47,6 +47,8 @@ from app.services import onboarding_service
 
 logger = logging.getLogger(__name__)
 
+MIN_AUTO_COMPLETE_CONFIDENCE = 0.75
+
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -174,6 +176,7 @@ class OnboardingSupervisor:
             )
             ctx.transition_to(WorkflowState.REQUIRES_MANUAL_REVIEW)
             review_run.requires_human_approval = True
+            review_run.approval_status = "PENDING_APPROVAL"
             review_run.recommendation = "REFER_FOR_MANUAL_REVIEW"
             review_run.recommendation_explanation = escalation_reason
         else:
@@ -195,16 +198,18 @@ class OnboardingSupervisor:
                 ctx.errors.append(escalation_reason)
                 ctx.transition_to(WorkflowState.REQUIRES_MANUAL_REVIEW)
                 review_run.requires_human_approval = True
+                review_run.approval_status = "PENDING_APPROVAL"
                 review_run.recommendation = "REFER_FOR_MANUAL_REVIEW"
                 review_run.recommendation_explanation = escalation_reason
             else:
                 ctx.recommendation = rec_out
-                final_state, requires_approval, reason = self._resolve_autonomy_outcome(
+                final_state, requires_approval, approval_status, reason = self._resolve_autonomy_outcome(
                     ctx, rec_out
                 )
                 escalation_reason = reason
                 ctx.transition_to(final_state)
                 review_run.requires_human_approval = requires_approval
+                review_run.approval_status = approval_status
                 review_run.recommendation = rec_out.recommendation
                 review_run.recommendation_explanation = rec_out.explanation
                 review_run.confidence_score = rec_out.confidence
@@ -259,6 +264,7 @@ class OnboardingSupervisor:
             case_reference=case.case_reference,
             autonomy_mode=effective_autonomy,
             workflow_status=ctx.workflow_state.value,
+            approval_status=review_run.approval_status,
             requires_human_approval=review_run.requires_human_approval,
             agent_findings=ReviewFindingsSummary(
                 document_completeness=ctx.document_completeness,
@@ -377,28 +383,46 @@ class OnboardingSupervisor:
     def _resolve_autonomy_outcome(
         ctx: ExecutionContext,
         rec: RecommendationOutput,
-    ) -> tuple[WorkflowState, bool, str | None]:
-        """Resolve terminal WorkflowState based on autonomy mode and validated findings."""
+    ) -> tuple[WorkflowState, bool, str, str | None]:
+        """Resolve terminal WorkflowState and approval_status based on autonomy mode and findings."""
         if ctx.autonomy_mode == "HUMAN_APPROVAL_REQUIRED":
             return (
                 WorkflowState.AWAITING_APPROVAL,
                 True,
+                "PENDING_APPROVAL",
                 "Autonomy mode HUMAN_APPROVAL_REQUIRED requires human sign-off.",
             )
 
         # HUMAN_REVIEW_ON_EXCEPTION
+        doc = ctx.document_completeness
+        identity = ctx.identity_consistency
+        risk = ctx.risk_indicator
+
+        low_confidence = (
+            rec.confidence < MIN_AUTO_COMPLETE_CONFIDENCE
+            or (doc is not None and doc.confidence < MIN_AUTO_COMPLETE_CONFIDENCE)
+            or (identity is not None and identity.confidence < MIN_AUTO_COMPLETE_CONFIDENCE)
+            or (risk is not None and risk.confidence < MIN_AUTO_COMPLETE_CONFIDENCE)
+        )
         has_exception = (
             rec.requires_human_review
             or rec.recommendation != "APPROVE"
-            or (ctx.document_completeness is not None and ctx.document_completeness.status != "COMPLETE")
-            or (ctx.identity_consistency is not None and ctx.identity_consistency.status != "CONSISTENT")
-            or (ctx.risk_indicator is not None and ctx.risk_indicator.status != "CLEAR")
+            or low_confidence
+            or (doc is not None and (doc.status != "COMPLETE" or bool(doc.missing_documents) or bool(doc.expired_documents)))
+            or (identity is not None and (identity.status != "CONSISTENT" or bool(identity.mismatches)))
+            or (risk is not None and (risk.status != "CLEAR" or risk.risk_level != "LOW"))
         )
         if has_exception:
+            reason = (
+                "Low confidence score flagged under HUMAN_REVIEW_ON_EXCEPTION."
+                if low_confidence
+                else "Exception or non-APPROVE recommendation flagged under HUMAN_REVIEW_ON_EXCEPTION."
+            )
             return (
                 WorkflowState.REQUIRES_MANUAL_REVIEW,
                 True,
-                "Exception or non-APPROVE recommendation flagged under HUMAN_REVIEW_ON_EXCEPTION.",
+                "PENDING_APPROVAL",
+                reason,
             )
 
-        return (WorkflowState.COMPLETED, False, None)
+        return (WorkflowState.COMPLETED, False, "AUTO_COMPLETED", None)

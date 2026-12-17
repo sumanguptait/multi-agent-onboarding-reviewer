@@ -51,6 +51,7 @@ class ReviewExecutionResponse(BaseModel):
     case_reference: str
     autonomy_mode: str
     workflow_status: str
+    approval_status: str
     requires_human_approval: bool
     agent_findings: ReviewFindingsSummary
     execution_trace: list[AgentTraceItem] = Field(default_factory=list)
@@ -58,3 +59,28 @@ class ReviewExecutionResponse(BaseModel):
     escalation_reason: str | None = None
     started_at: datetime
     completed_at: datetime
+
+
+class HumanDecisionRequest(BaseModel):
+    """Payload for human approval, rejection, or manual review escalation."""
+
+    reviewer: str = Field(min_length=1, max_length=120)
+    notes: str | None = None
+    override_reason: str | None = None
+
+
+class HumanDecisionResponse(BaseModel):
+    """Response recording human decision separately from AI recommendation."""
+
+    review_id: UUID
+    case_id: UUID
+    autonomy_mode: str
+    workflow_status: str
+    ai_recommendation: str | None = None
+    ai_confidence_score: float | None = None
+    human_decision: str
+    approval_status: str
+    human_reviewer: str
+    human_notes: str | None = None
+    override_reason: str | None = None
+    decision_timestamp: datetime

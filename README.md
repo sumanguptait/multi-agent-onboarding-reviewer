@@ -117,8 +117,11 @@ All 4 agents live in `backend/app/agents/`, use the official `google-genai` SDK 
 3. `RiskIndicatorAgent`
 4. `RecommendationAgent` (`APPROVE`, `REJECT`, `REFER_FOR_MANUAL_REVIEW`)
 
-### Supervisor Orchestration (Phase 5)
+### Supervisor Orchestration & Autonomy Modes (Phases 5–6)
 
 - `POST /api/onboarding-cases/{case_id}/review` — Runs `OnboardingSupervisor` (`backend/app/orchestration/supervisor.py`), executing the 3 upstream analysis agents concurrently, validating outputs, gating `RecommendationAgent`, persisting `ReviewRun`, `AgentExecution` trace, and `AuditEvent` records, and enforcing `HUMAN_APPROVAL_REQUIRED` / `HUMAN_REVIEW_ON_EXCEPTION`.
+- `POST /api/reviews/{review_id}/approve` — Record human approval separately from AI recommendation.
+- `POST /api/reviews/{review_id}/reject` — Record human rejection (with optional `override_reason`).
+- `POST /api/reviews/{review_id}/request-manual-review` — Route a review to manual review.
 
 See [docs/architecture.md](docs/architecture.md) for detailed architecture documentation.

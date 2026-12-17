@@ -7,9 +7,16 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.orchestration.supervisor import OnboardingSupervisor
-from app.schemas.reviews import ReviewExecutionResponse, ReviewTriggerRequest
+from app.schemas.reviews import (
+    HumanDecisionRequest,
+    HumanDecisionResponse,
+    ReviewExecutionResponse,
+    ReviewTriggerRequest,
+)
+from app.services import review_service
 
 router = APIRouter(prefix="/onboarding-cases", tags=["onboarding-reviews"])
+decisions_router = APIRouter(prefix="/reviews", tags=["review-decisions"])
 
 
 def get_supervisor() -> OnboardingSupervisor:
@@ -34,3 +41,42 @@ def trigger_case_review(
         case_id,
         autonomy_mode_override=autonomy_override,
     )
+
+
+@decisions_router.post(
+    "/{review_id}/approve",
+    response_model=HumanDecisionResponse,
+    summary="Record human approval for a review run",
+)
+def approve_review(
+    review_id: UUID,
+    payload: HumanDecisionRequest,
+    db: Session = Depends(get_db),
+) -> HumanDecisionResponse:
+    return review_service.approve_review(db, review_id, payload)
+
+
+@decisions_router.post(
+    "/{review_id}/reject",
+    response_model=HumanDecisionResponse,
+    summary="Record human rejection for a review run",
+)
+def reject_review(
+    review_id: UUID,
+    payload: HumanDecisionRequest,
+    db: Session = Depends(get_db),
+) -> HumanDecisionResponse:
+    return review_service.reject_review(db, review_id, payload)
+
+
+@decisions_router.post(
+    "/{review_id}/request-manual-review",
+    response_model=HumanDecisionResponse,
+    summary="Escalate a review run to manual review",
+)
+def request_manual_review(
+    review_id: UUID,
+    payload: HumanDecisionRequest,
+    db: Session = Depends(get_db),
+) -> HumanDecisionResponse:
+    return review_service.request_manual_review(db, review_id, payload)

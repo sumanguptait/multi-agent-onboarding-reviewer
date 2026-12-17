@@ -239,9 +239,16 @@ class ReviewRun(Base):
     recommendation_explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     requires_human_approval: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    approval_status: Mapped[str] = mapped_column(
+        String(32), default="PENDING_APPROVAL", nullable=False
+    )
     human_decision: Mapped[str | None] = mapped_column(String(32), nullable=True)
     human_reviewer: Mapped[str | None] = mapped_column(String(120), nullable=True)
     human_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decision_timestamp: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

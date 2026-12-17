@@ -35,8 +35,10 @@ _ALLOWED_TRANSITIONS: dict[WorkflowState, frozenset[WorkflowState]] = {
     ),
     WorkflowState.COMPLETED: frozenset(),
     WorkflowState.FAILED: frozenset(),
-    WorkflowState.REQUIRES_MANUAL_REVIEW: frozenset(),
-    WorkflowState.AWAITING_APPROVAL: frozenset(),
+    WorkflowState.REQUIRES_MANUAL_REVIEW: frozenset({WorkflowState.COMPLETED}),
+    WorkflowState.AWAITING_APPROVAL: frozenset(
+        {WorkflowState.COMPLETED, WorkflowState.REQUIRES_MANUAL_REVIEW}
+    ),
 }
 
 
