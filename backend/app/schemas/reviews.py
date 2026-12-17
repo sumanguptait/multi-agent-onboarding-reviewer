@@ -121,6 +121,7 @@ class AuditEventResponse(BaseModel):
 
     id: UUID
     case_id: UUID | None = None
+    review_run_id: UUID | None = None
     case_reference: str | None = None
     event_type: str
     actor_type: str
@@ -128,3 +129,63 @@ class AuditEventResponse(BaseModel):
     summary: str
     details: dict[str, Any] | None = None
     created_at: datetime
+
+
+class WorkflowTimelineStep(BaseModel):
+    """Human-readable milestone in the review workflow timeline."""
+
+    label: str
+    status: str
+    timestamp: datetime | None = None
+    details: str | None = None
+
+
+class AgentExecutionDetail(BaseModel):
+    """Full observability record for a single agent execution."""
+
+    execution_id: UUID
+    agent_name: str
+    sequence_order: int
+    status: str
+    attempt_count: int
+    retry_count: int
+    duration_ms: int
+    model_name: str | None = None
+    token_usage: dict[str, int] | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    input_reference: dict[str, Any]
+    output_payload: dict[str, Any] | None = None
+    error_message: str | None = None
+
+
+class ReviewTraceResponse(BaseModel):
+    """Complete execution trace and workflow timeline for GET /api/reviews/{review_id}/trace."""
+
+    review_id: UUID
+    case_id: UUID
+    case_reference: str
+    autonomy_mode: str
+    workflow_status: str
+    approval_status: str
+    recommendation: str | None = None
+    recommendation_explanation: str | None = None
+    confidence_score: float | None = None
+    human_decision: str | None = None
+    human_reviewer: str | None = None
+    human_notes: str | None = None
+    override_reason: str | None = None
+    decision_timestamp: datetime | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    timeline: list[WorkflowTimelineStep] = Field(default_factory=list)
+    executions: list[AgentExecutionDetail] = Field(default_factory=list)
+
+
+class CaseHistoryResponse(BaseModel):
+    """Consolidated review runs and audit history for GET /api/onboarding-cases/{case_id}/history."""
+
+    case_id: UUID
+    case_reference: str
+    reviews: list[ReviewSummaryResponse] = Field(default_factory=list)
+    audit_events: list[AuditEventResponse] = Field(default_factory=list)

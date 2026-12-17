@@ -25,6 +25,7 @@ export default function CaseDetailsPage() {
   const { caseId } = useParams();
   const navigate = useNavigate();
   const [caseData, setCaseData] = useState(null);
+  const [history, setHistory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -32,8 +33,12 @@ export default function CaseDetailsPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await onboardingCaseService.getCase(caseId);
+      const [data, hist] = await Promise.all([
+        onboardingCaseService.getCase(caseId),
+        onboardingCaseService.getCaseHistory(caseId),
+      ]);
       setCaseData(data);
+      setHistory(hist);
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -173,6 +178,34 @@ export default function CaseDetailsPage() {
           )}
         </div>
       </div>
+
+      {history && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Case Review & Audit History ({history.audit_events.length} events)
+          </h2>
+          {history.audit_events.length === 0 ? (
+            <p className="text-sm text-slate-500">No history events recorded.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {history.audit_events.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm"
+                >
+                  <div className="flex items-center gap-2">
+                    <StatusBadge value={ev.event_type} />
+                    <span className="text-slate-800">{ev.summary}</span>
+                  </div>
+                  <span className="text-xs text-slate-500">
+                    {new Date(ev.created_at).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

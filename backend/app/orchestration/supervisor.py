@@ -105,6 +105,17 @@ class OnboardingSupervisor:
         )
         ctx.transition_to(WorkflowState.RUNNING)
         review_run.status = ctx.workflow_state.value
+        db.add(
+            AuditEvent(
+                case_id=case.id,
+                review_run_id=review_run.id,
+                event_type="REVIEW_STARTED",
+                actor_type="SUPERVISOR",
+                actor_id=actor_id,
+                summary=f"Started supervisor review {review_run.id} for case {case.case_reference}",
+                details={"review_run_id": str(review_run.id), "autonomy_mode": effective_autonomy},
+            )
+        )
 
         # Build validated inputs for the 3 independent upstream agents
         doc_input = DocumentCompletenessInput(
@@ -218,7 +229,7 @@ class OnboardingSupervisor:
         review_run.status = ctx.workflow_state.value
         review_run.completed_at = ctx.completed_at
 
-        # Persist execution trace rows
+        # Persist execution trace rows & granular agent audit events
         for entry in sorted(ctx.trace, key=lambda t: t.sequence_order):
             db.add(
                 AgentExecution(
@@ -231,14 +242,72 @@ class OnboardingSupervisor:
                     output_payload=entry.output_payload,
                     error_message=entry.error_message,
                     duration_ms=entry.duration_ms,
+                    model_name=entry.model_name,
+                    token_usage=entry.token_usage,
                     started_at=entry.started_at,
                     completed_at=entry.completed_at,
+                )
+            )
+            if entry.status == "SUCCESS":
+                db.add(
+                    AuditEvent(
+                        case_id=case.id,
+                        review_run_id=review_run.id,
+                        event_type="AGENT_EXECUTION_COMPLETED",
+                        actor_type="SUPERVISOR",
+                        actor_id=entry.agent_name,
+                        summary=f"{entry.agent_name} completed in {entry.duration_ms}ms (attempts={entry.attempt_count})",
+                        details={
+                            "review_run_id": str(review_run.id),
+                            "agent_name": entry.agent_name,
+                            "model_name": entry.model_name,
+                            "attempt_count": entry.attempt_count,
+                            "duration_ms": entry.duration_ms,
+                        },
+                    )
+                )
+            elif entry.status == "FAILED":
+                db.add(
+                    AuditEvent(
+                        case_id=case.id,
+                        review_run_id=review_run.id,
+                        event_type="AGENT_FAILURE",
+                        actor_type="SUPERVISOR",
+                        actor_id=entry.agent_name,
+                        summary=f"{entry.agent_name} failed after {entry.attempt_count} attempt(s)",
+                        details={
+                            "review_run_id": str(review_run.id),
+                            "agent_name": entry.agent_name,
+                            "attempt_count": entry.attempt_count,
+                            "error_message": entry.error_message,
+                        },
+                    )
+                )
+
+        if ctx.recommendation is not None:
+            db.add(
+                AuditEvent(
+                    case_id=case.id,
+                    review_run_id=review_run.id,
+                    event_type="RECOMMENDATION_GENERATED",
+                    actor_type="SUPERVISOR",
+                    actor_id=self.recommendation_agent.agent_name,
+                    summary=(
+                        f"Generated AI recommendation '{ctx.recommendation.recommendation}' "
+                        f"(confidence={ctx.recommendation.confidence:.2f})"
+                    ),
+                    details={
+                        "review_run_id": str(review_run.id),
+                        "recommendation": ctx.recommendation.recommendation,
+                        "confidence": ctx.recommendation.confidence,
+                    },
                 )
             )
 
         db.add(
             AuditEvent(
                 case_id=case.id,
+                review_run_id=review_run.id,
                 event_type=f"REVIEW_{ctx.workflow_state.value}",
                 actor_type="SUPERVISOR",
                 actor_id=actor_id,
@@ -327,11 +396,10 @@ class OnboardingSupervisor:
                 raise ValueError(f"{agent.agent_name} returned None")
 
             duration_ms = int((time.perf_counter() - perf_start) * 1000)
-            attempts = (
-                output.execution_metadata.attempt_count
-                if getattr(output, "execution_metadata", None) is not None
-                else 1
-            )
+            exec_meta = getattr(output, "execution_metadata", None)
+            attempts = exec_meta.attempt_count if exec_meta is not None else 1
+            model_name = exec_meta.model_name if exec_meta is not None else getattr(agent.llm_client, "model_name", None)
+            token_usage = exec_meta.token_usage if exec_meta is not None else None
             trace = TraceEntry(
                 agent_name=agent.agent_name,
                 sequence_order=sequence_order,
@@ -341,6 +409,8 @@ class OnboardingSupervisor:
                 output_payload=output.model_dump(mode="json"),
                 error_message=None,
                 duration_ms=duration_ms,
+                model_name=model_name,
+                token_usage=token_usage,
                 started_at=step_start,
                 completed_at=_utcnow(),
             )
@@ -357,6 +427,8 @@ class OnboardingSupervisor:
                 output_payload=None,
                 error_message=exc.last_error,
                 duration_ms=duration_ms,
+                model_name=getattr(agent.llm_client, "model_name", None),
+                token_usage=None,
                 started_at=step_start,
                 completed_at=_utcnow(),
             )

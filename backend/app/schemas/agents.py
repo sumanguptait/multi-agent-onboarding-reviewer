@@ -25,6 +25,7 @@ class AgentExecutionMetadata(BaseModel):
     duration_ms: int = Field(ge=0)
     timestamp: datetime
     status: Literal["SUCCESS", "FAILED"]
+    token_usage: dict[str, int] | None = None
 
 
 # ---------------------------------------------------------------------------

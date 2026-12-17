@@ -38,6 +38,10 @@ export const onboardingCaseService = {
     const { data } = await apiClient.get(`/onboarding-cases/${caseId}`);
     return data;
   },
+  getCaseHistory: async (caseId) => {
+    const { data } = await apiClient.get(`/onboarding-cases/${caseId}/history`);
+    return data;
+  },
   createCase: async (payload) => {
     const { data } = await apiClient.post('/onboarding-cases', payload);
     return data;
@@ -72,6 +76,14 @@ export const reviewService = {
   },
   getReviewDetail: async (reviewId) => {
     const { data } = await apiClient.get(`/reviews/${reviewId}`);
+    return data;
+  },
+  getReviewTrace: async (reviewId) => {
+    const { data } = await apiClient.get(`/reviews/${reviewId}/trace`);
+    return data;
+  },
+  getReviewAudit: async (reviewId) => {
+    const { data } = await apiClient.get(`/reviews/${reviewId}/audit`);
     return data;
   },
   approveReview: async (reviewId, payload) => {

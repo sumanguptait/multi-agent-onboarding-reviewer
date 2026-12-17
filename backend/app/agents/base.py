@@ -92,6 +92,7 @@ class GeminiStructuredClient:
         )
         self._raw_caller = raw_caller
         self._client: genai.Client | None = None
+        self.last_token_usage: dict[str, int] | None = None
 
     def _get_client(self) -> genai.Client:
         if self._client is None:
@@ -111,6 +112,7 @@ class GeminiStructuredClient:
         output_schema: type[BaseModel],
     ) -> str:
         """Invoke Gemini (or injected mock caller) with timeout enforcement."""
+        self.last_token_usage = None
         if self._raw_caller is not None:
             return self._raw_caller(system_prompt, user_payload_json, output_schema)
 
@@ -126,6 +128,13 @@ class GeminiStructuredClient:
                     response_schema=output_schema,
                 ),
             )
+            usage = getattr(response, "usage_metadata", None)
+            if usage is not None:
+                self.last_token_usage = {
+                    "prompt_tokens": int(getattr(usage, "prompt_token_count", 0) or 0),
+                    "candidates_tokens": int(getattr(usage, "candidates_token_count", 0) or 0),
+                    "total_tokens": int(getattr(usage, "total_token_count", 0) or 0),
+                }
             if not response.text:
                 raise ValueError("Gemini API returned an empty response")
             return response.text
@@ -190,6 +199,7 @@ class BaseAgent(Generic[InputT, OutputT]):
                     duration_ms=duration_ms,
                     timestamp=datetime.now(timezone.utc),
                     status="SUCCESS",
+                    token_usage=self.llm_client.last_token_usage,
                 )
                 return output.model_copy(update={"execution_metadata": metadata})
             except (ValidationError, ValueError, TimeoutError, Exception) as exc:  # noqa: BLE001

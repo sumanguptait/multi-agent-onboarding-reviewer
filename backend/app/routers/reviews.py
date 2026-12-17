@@ -9,11 +9,13 @@ from app.core.database import get_db
 from app.orchestration.supervisor import OnboardingSupervisor
 from app.schemas.reviews import (
     AuditEventResponse,
+    CaseHistoryResponse,
     HumanDecisionRequest,
     HumanDecisionResponse,
     ReviewDetailResponse,
     ReviewExecutionResponse,
     ReviewSummaryResponse,
+    ReviewTraceResponse,
     ReviewTriggerRequest,
 )
 from app.services import review_service
@@ -108,6 +110,42 @@ def get_review_detail(
     db: Session = Depends(get_db),
 ) -> ReviewDetailResponse:
     return review_service.get_review_detail(db, review_id)
+
+
+@decisions_router.get(
+    "/{review_id}/trace",
+    response_model=ReviewTraceResponse,
+    summary="Get full execution trace and workflow timeline for a review",
+)
+def get_review_trace(
+    review_id: UUID,
+    db: Session = Depends(get_db),
+) -> ReviewTraceResponse:
+    return review_service.get_review_trace(db, review_id)
+
+
+@decisions_router.get(
+    "/{review_id}/audit",
+    response_model=list[AuditEventResponse],
+    summary="Get audit events for a specific review run",
+)
+def get_review_audit(
+    review_id: UUID,
+    db: Session = Depends(get_db),
+) -> list[AuditEventResponse]:
+    return review_service.get_review_audit(db, review_id)
+
+
+@router.get(
+    "/{case_id}/history",
+    response_model=CaseHistoryResponse,
+    summary="Get full review and audit history for an onboarding case",
+)
+def get_case_history(
+    case_id: UUID,
+    db: Session = Depends(get_db),
+) -> CaseHistoryResponse:
+    return review_service.get_case_history(db, case_id)
 
 
 @audit_router.get(

@@ -31,6 +31,8 @@ class TraceEntry(BaseModel):
     output_payload: dict[str, Any] | None = None
     error_message: str | None = None
     duration_ms: int = 0
+    model_name: str | None = None
+    token_usage: dict[str, int] | None = None
     started_at: datetime
     completed_at: datetime
 

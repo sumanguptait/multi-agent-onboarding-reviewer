@@ -123,6 +123,9 @@ All 4 agents live in `backend/app/agents/`, use the official `google-genai` SDK 
 - `POST /api/reviews/{review_id}/approve` — Record human approval separately from AI recommendation.
 - `POST /api/reviews/{review_id}/reject` — Record human rejection (with optional `override_reason`).
 - `POST /api/reviews/{review_id}/request-manual-review` — Route a review to manual review.
+- `GET /api/reviews/{review_id}/trace` — Workflow timeline, agent execution telemetry (`model_name`, `token_usage`, retries, duration), and I/O summaries.
+- `GET /api/reviews/{review_id}/audit` — Audit events for a specific review run.
+- `GET /api/onboarding-cases/{case_id}/history` — Consolidated review runs and audit history for a case.
 
 ### Frontend Dashboard (Phase 7 — JavaScript Only)
 
