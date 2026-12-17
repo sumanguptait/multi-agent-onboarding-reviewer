@@ -108,4 +108,13 @@ A full-stack synthetic banking onboarding review application powered by a custom
 - `PUT /api/onboarding-cases/{id}` — Update an onboarding case
 - `DELETE /api/onboarding-cases/{id}` — Delete an onboarding case
 
+### Specialised AI Agents (Phase 4)
+
+All 4 agents live in `backend/app/agents/`, use the official `google-genai` SDK (`GEMINI_API_KEY`, `GEMINI_MODEL`), load system prompts from `prompts/`, validate I/O with Pydantic v2 schemas in `backend/app/schemas/agents.py`, and enforce timeouts, bounded retries, and execution metadata recording:
+
+1. `DocumentCompletenessAgent`
+2. `IdentityConsistencyAgent`
+3. `RiskIndicatorAgent`
+4. `RecommendationAgent` (`APPROVE`, `REJECT`, `REFER_FOR_MANUAL_REVIEW`)
+
 See [docs/architecture.md](docs/architecture.md) for detailed architecture documentation.
