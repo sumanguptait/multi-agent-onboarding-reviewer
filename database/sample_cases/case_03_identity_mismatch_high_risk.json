@@ -1,0 +1,89 @@
+{
+  "case_reference": "SYN-CASE-003",
+  "status": "READY_FOR_REVIEW",
+  "autonomy_mode": "HUMAN_APPROVAL_REQUIRED",
+  "account_type": "BUSINESS_CHECKING",
+  "notes": "Synthetic case with identity name/DOB mismatch and elevated compliance risk indicators.",
+  "customer_profile": {
+    "full_name": "Soren Lindqvist-Vega",
+    "date_of_birth": "1980-11-05",
+    "email": "soren.vega@example.test",
+    "phone": "+1-555-0199",
+    "nationality": "SE",
+    "tax_residency_country": "PA"
+  },
+  "identity_details": {
+    "document_type": "PASSPORT",
+    "document_number": "SYN-P-771904",
+    "issuing_country": "SE",
+    "issue_date": "2015-01-10",
+    "expiry_date": "2025-01-10",
+    "national_id_last4": "9901",
+    "verified_name_on_id": "Soren Lindqvist",
+    "verified_dob_on_id": "1981-11-05"
+  },
+  "address_details": {
+    "street_line1": "500 Harbor Plaza",
+    "street_line2": "Suite 1200",
+    "city": "Miami",
+    "state_province": "FL",
+    "postal_code": "33131",
+    "country": "US",
+    "residency_months": 2
+  },
+  "employment_details": {
+    "employment_status": "BUSINESS_OWNER",
+    "employer_name": "Vega Cross-Border Holdings",
+    "occupation": "Managing Director",
+    "annual_income_usd": 450000.0,
+    "source_of_funds": "CROSS_BORDER_DIVIDENDS"
+  },
+  "supporting_documents": [
+    {
+      "document_type": "PASSPORT",
+      "file_name": "soren_passport_syn.pdf",
+      "document_status": "EXPIRED",
+      "issued_date": "2015-01-10",
+      "expiry_date": "2025-01-10",
+      "extracted_fields": {
+        "full_name": "Soren Lindqvist",
+        "date_of_birth": "1981-11-05"
+      }
+    },
+    {
+      "document_type": "PROOF_OF_ADDRESS",
+      "file_name": "soren_lease_syn.pdf",
+      "document_status": "PRESENT",
+      "issued_date": "2026-10-01",
+      "expiry_date": null,
+      "extracted_fields": {
+        "address": "500 Harbor Plaza Suite 1200, Miami, FL 33131"
+      }
+    }
+  ],
+  "risk_indicators": [
+    {
+      "indicator_code": "ID_MISMATCH_DOB",
+      "category": "IDENTITY",
+      "severity": "HIGH",
+      "description": "Profile date of birth (1980-11-05) does not match passport DOB (1981-11-05).",
+      "detected_by": "SYSTEM",
+      "metadata_json": {
+        "profile_dob": "1980-11-05",
+        "id_dob": "1981-11-05"
+      }
+    },
+    {
+      "indicator_code": "CROSS_BORDER_TAX_RESIDENCY",
+      "category": "COMPLIANCE",
+      "severity": "HIGH",
+      "description": "High-value cross-border income with mismatched nationality, residency, and tax jurisdiction.",
+      "detected_by": "RULE",
+      "metadata_json": {
+        "nationality": "SE",
+        "tax_residency": "PA",
+        "address_country": "US"
+      }
+    }
+  ]
+}

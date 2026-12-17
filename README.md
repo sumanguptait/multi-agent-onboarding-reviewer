@@ -94,5 +94,18 @@ A full-stack synthetic banking onboarding review application powered by a custom
    alembic current
    alembic upgrade head
    ```
+7. Seed synthetic sample onboarding cases (after running migrations):
+   ```bash
+   python database/seed.py
+   ```
+
+### Onboarding Case Endpoints (Phase 3)
+
+- `POST /api/onboarding-cases` — Create a synthetic onboarding case
+- `POST /api/onboarding-cases/upload` — Upload and validate a synthetic case JSON file
+- `GET /api/onboarding-cases` — List onboarding cases
+- `GET /api/onboarding-cases/{id}` — Get full case details
+- `PUT /api/onboarding-cases/{id}` — Update an onboarding case
+- `DELETE /api/onboarding-cases/{id}` — Delete an onboarding case
 
 See [docs/architecture.md](docs/architecture.md) for detailed architecture documentation.

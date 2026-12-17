@@ -1,0 +1,82 @@
+{
+  "case_reference": "SYN-CASE-002",
+  "status": "READY_FOR_REVIEW",
+  "autonomy_mode": "HUMAN_REVIEW_ON_EXCEPTION",
+  "account_type": "PERSONAL_SAVINGS",
+  "notes": "Synthetic onboarding case missing proof of address and income verification.",
+  "customer_profile": {
+    "full_name": "Marcus Thorne-Keller",
+    "date_of_birth": "1987-09-23",
+    "email": "marcus.keller@example.test",
+    "phone": "+1-555-0188",
+    "nationality": "CA",
+    "tax_residency_country": "CA"
+  },
+  "identity_details": {
+    "document_type": "DRIVERS_LICENSE",
+    "document_number": "SYN-DL-553210",
+    "issuing_country": "CA",
+    "issue_date": "2023-05-10",
+    "expiry_date": "2028-05-10",
+    "national_id_last4": "5510",
+    "verified_name_on_id": "Marcus Thorne-Keller",
+    "verified_dob_on_id": "1987-09-23"
+  },
+  "address_details": {
+    "street_line1": "190 Maple Crescent",
+    "street_line2": null,
+    "city": "Ottawa",
+    "state_province": "ON",
+    "postal_code": "K1A 0B1",
+    "country": "CA",
+    "residency_months": 14
+  },
+  "employment_details": {
+    "employment_status": "SELF_EMPLOYED",
+    "employer_name": "Keller Synthetic Consulting",
+    "occupation": "Independent Consultant",
+    "annual_income_usd": 84000.0,
+    "source_of_funds": "CONSULTING_REVENUE"
+  },
+  "supporting_documents": [
+    {
+      "document_type": "DRIVERS_LICENSE",
+      "file_name": "marcus_dl_syn.pdf",
+      "document_status": "PRESENT",
+      "issued_date": "2023-05-10",
+      "expiry_date": "2028-05-10",
+      "extracted_fields": {
+        "full_name": "Marcus Thorne-Keller",
+        "date_of_birth": "1987-09-23"
+      }
+    },
+    {
+      "document_type": "PROOF_OF_ADDRESS",
+      "file_name": null,
+      "document_status": "MISSING",
+      "issued_date": null,
+      "expiry_date": null,
+      "extracted_fields": null
+    },
+    {
+      "document_type": "TAX_RETURN",
+      "file_name": null,
+      "document_status": "MISSING",
+      "issued_date": null,
+      "expiry_date": null,
+      "extracted_fields": null
+    }
+  ],
+  "risk_indicators": [
+    {
+      "indicator_code": "DOC_INCOMPLETE",
+      "category": "DOCUMENTATION",
+      "severity": "MEDIUM",
+      "description": "Required proof of address and income tax documentation are missing.",
+      "detected_by": "SYSTEM",
+      "metadata_json": {
+        "missing_types": ["PROOF_OF_ADDRESS", "TAX_RETURN"]
+      }
+    }
+  ]
+}
