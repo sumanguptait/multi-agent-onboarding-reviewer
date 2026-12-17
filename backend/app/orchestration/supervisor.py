@@ -1,6 +1,7 @@
 """Custom Python supervisor coordinating the 4 specialised onboarding review agents."""
 
 import logging
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -9,6 +10,7 @@ from uuid import UUID
 
 from fastapi import status
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import (
@@ -49,6 +51,21 @@ logger = logging.getLogger(__name__)
 
 MIN_AUTO_COMPLETE_CONFIDENCE = 0.75
 
+_CASE_LOCKS_GUARD = threading.Lock()
+_ACTIVE_CASE_LOCKS: dict[UUID, threading.Lock] = {}
+
+
+def _acquire_case_lock(case_id: UUID) -> threading.Lock:
+    with _CASE_LOCKS_GUARD:
+        lock = _ACTIVE_CASE_LOCKS.setdefault(case_id, threading.Lock())
+    if not lock.acquire(blocking=False):
+        raise AppError(
+            message=f"A review workflow is already active for case '{case_id}'",
+            code="REVIEW_ALREADY_IN_PROGRESS",
+            status_code=status.HTTP_409_CONFLICT,
+        )
+    return lock
+
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -81,6 +98,41 @@ class OnboardingSupervisor:
         """Execute the full multi-agent onboarding review workflow for a case."""
         case = onboarding_service.get_onboarding_case(db, case_id)
         self._validate_case_ready(case)
+
+        case_lock = _acquire_case_lock(case.id)
+        try:
+            active_run = db.scalar(
+                select(ReviewRun).where(
+                    ReviewRun.case_id == case.id,
+                    ReviewRun.status.in_(
+                        [WorkflowState.PENDING.value, WorkflowState.RUNNING.value]
+                    ),
+                )
+            )
+            if active_run is not None:
+                raise AppError(
+                    message=f"A review workflow is already active for case '{case.id}'",
+                    code="REVIEW_ALREADY_IN_PROGRESS",
+                    status_code=status.HTTP_409_CONFLICT,
+                )
+
+            return self._execute_locked_review(
+                db,
+                case,
+                autonomy_mode_override=autonomy_mode_override,
+                actor_id=actor_id,
+            )
+        finally:
+            case_lock.release()
+
+    def _execute_locked_review(
+        self,
+        db: Session,
+        case: OnboardingCase,
+        *,
+        autonomy_mode_override: AutonomyMode | None,
+        actor_id: str,
+    ) -> ReviewExecutionResponse:
 
         effective_autonomy: AutonomyMode = autonomy_mode_override or case.autonomy_mode  # type: ignore[assignment]
         started_at = _utcnow()

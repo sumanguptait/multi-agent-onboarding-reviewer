@@ -19,6 +19,8 @@ from app.services import onboarding_service
 
 router = APIRouter(prefix="/onboarding-cases", tags=["onboarding-cases"])
 
+MAX_UPLOAD_BYTES = 1_048_576  # 1 MB limit for synthetic case JSON uploads
+
 
 @router.post(
     "",
@@ -44,14 +46,26 @@ async def upload_case_json(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ) -> OnboardingCaseResponse:
-    if file.filename and not file.filename.lower().endswith(".json"):
+    if not file.filename or not file.filename.lower().endswith(".json"):
         raise AppError(
             message="Only .json files are supported for synthetic case upload",
             code="INVALID_FILE_TYPE",
             status_code=status.HTTP_400_BAD_REQUEST,
         )
 
-    raw_bytes = await file.read()
+    raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise AppError(
+            message=f"Uploaded file exceeds maximum allowed size of {MAX_UPLOAD_BYTES} bytes",
+            code="FILE_TOO_LARGE",
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+        )
+    if not raw_bytes:
+        raise AppError(
+            message="Uploaded JSON file is empty",
+            code="EMPTY_FILE",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
     try:
         raw_data = json.loads(raw_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
