@@ -1,0 +1,79 @@
+# Multi-Agent Onboarding Case Reviewer
+
+A full-stack synthetic banking onboarding review application powered by a custom Python multi-agent supervisor and the Google Gemini API.
+
+> **Disclaimer:** This project uses **synthetic data only**. It does not connect to real banking systems and must never be used to automatically approve real banking customers.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React.js (JavaScript only — no TypeScript) + Tailwind CSS
+- **Backend:** Python + FastAPI
+- **Database:** PostgreSQL + SQLAlchemy ORM + Alembic migrations
+- **LLM & Validation:** Google Gemini API (`google-genai`) + Pydantic structured I/O
+- **Orchestration:** Custom Python supervisor
+- **Testing:** `pytest`
+
+---
+
+## Project Structure
+
+```text
+.
+├── .agents/
+│   └── rules/          # Workspace rules (e.g., JS-only enforcement)
+├── ai-sessions/        # Session notes and AI development logs
+├── backend/
+│   ├── app/
+│   │   ├── agents/         # Specialised Pydantic-validated agents
+│   │   ├── core/           # Configuration, settings, and logging
+│   │   ├── models/         # SQLAlchemy ORM models
+│   │   ├── orchestration/  # Custom Python supervisor & workflow engine
+│   │   ├── routers/        # FastAPI HTTP route handlers
+│   │   ├── schemas/        # Pydantic request/response & agent I/O schemas
+│   │   └── services/       # Business logic & persistence services
+│   ├── tests/              # pytest test suite
+│   ├── .venv/              # Python virtual environment
+│   └── requirements.txt    # Python dependencies
+├── database/           # Database scripts, seed data, and migration helpers
+├── docs/               # Architecture and technical documentation
+├── frontend/           # React.js (JavaScript) + Tailwind CSS application
+├── prompts/            # Versioned prompt templates for specialised agents
+├── .env.example        # Environment variable template
+├── .gitignore
+├── AGENTS.md           # AI assistant instructions & engineering standards
+├── AI_USAGE.md         # Guidelines for responsible AI usage in development
+├── GEMINI.md           # Gemini-specific assistant instructions
+└── README.md
+```
+
+---
+
+## Specialised Agents & Autonomy Modes
+
+1. **Document Completeness Agent** — Verifies required onboarding documents are present and valid.
+2. **Identity Consistency Agent** — Cross-checks identity attributes across submitted synthetic records.
+3. **Risk Indicator Agent** — Evaluates synthetic risk signals and compliance flags.
+4. **Recommendation Agent** — Synthesizes findings into a structured recommendation and explanation (never executes banking actions).
+
+### Autonomy Modes
+
+- `HUMAN_APPROVAL_REQUIRED`: All cases require explicit human reviewer sign-off before finalization.
+- `HUMAN_REVIEW_ON_EXCEPTION`: Routine low-risk synthetic cases may be routed as exception-free recommendations, while flagged or failed cases escalate to human review.
+
+---
+
+## Setup (Phase 1)
+
+1. Copy `.env.example` to `.env` and fill in your PostgreSQL and Gemini API credentials:
+   ```bash
+   cp .env.example .env
+   ```
+2. Activate the Python virtual environment and install backend dependencies:
+   ```bash
+   source backend/.venv/bin/activate
+   pip install -r backend/requirements.txt
+   ```
+
+See [docs/architecture.md](docs/architecture.md) for detailed architecture documentation.
